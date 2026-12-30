@@ -10,7 +10,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,7 +29,9 @@ jobs:
       - run: npm test
       # Dogfood: Safehop checks the exact dependency versions it ships with, against the live registry.
       - name: safehop check own dependencies
+        if: runner.os == 'Linux'
         run: node dist/bin.js check $(node -p "Object.entries(require('./package.json').dependencies).map(([n, v]) => n + '@' + v).join(' ')") --strict
       # Dogfood: Safehop scans its own lockfile against live OSV, KEV and EPSS. Fails on malware or KEV.
       - name: safehop scan own lockfile
+        if: runner.os == 'Linux'
         run: node dist/bin.js scan .
